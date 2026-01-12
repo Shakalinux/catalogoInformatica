@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerenciamento de Serviços</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --primary-soft: #e7f1ff;
+        }
+
+        body {
+            background: #f8f9fc;
+            color: #2d3748;
+        }
+
+        .page-header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+
+        .table {
+            margin-bottom: 0;
+            background: white;
+        }
+
+        .table thead {
+            background: #f1f5f9;
+            border-bottom: 2px solid #cbd5e1;
+        }
+
+        .table th {
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            font-size: 0.82rem;
+            letter-spacing: 0.5px;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+
+        .service-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-soft);
+            border-radius: 10px;
+            color: var(--primary);
+            font-size: 1.6rem;
+        }
+
+        .btn-action {
+            min-width: 90px;
+            font-size: 0.875rem;
+        }
+
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+
+        .modal-header {
+            background: var(--primary);
+            color: white;
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control, .form-control:focus {
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.25rem rgba(13,110,253,.15);
+        }
+
+        .input-group-text {
+            background: #f1f5f9;
+            border-radius: 8px 0 0 8px;
+        }
+
+        .icon-preview {
+            font-size: 2.5rem;
+            color: var(--primary);
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-soft);
+            border-radius: 12px;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<section class="container py-4">
+
+    <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h3 class="mb-1 fw-bold">
+                <i class="bi bi-tools text-primary me-2"></i>
+                <span th:text="${title}">Serviços</span>
+            </h3>
+            <p class="text-muted mb-0">Gerencie os serviços oferecidos pela loja</p>
+        </div>
+
+        <button type="button" class="btn btn-primary shadow-sm" onclick="prepararNovoServico()">
+            <i class="bi bi-plus-lg me-1"></i>
+            Novo Serviço
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th class="ps-4">Ícone</th>
+                        <th>Nome</th>
+                        <th>Preço</th>
+                        <th class="text-center">Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${servicos}">
+                        <td class="ps-4">
+                            <div class="service-icon">
+                                <i th:class="'bi ' + ${s.iconeBootstrap}"></i>
+                            </div>
+                        </td>
+                        <td class="fw-medium" th:text="${s.nome}"></td>
+                        <td>
+                            <strong th:if="${s.preco != null}">R$</strong>
+                            <span th:if="${s.preco != null}"
+                                  th:text="${#numbers.formatDecimal(s.preco, 0, 'POINT', 2, 'COMMA')}"></span>
+                            <span th:unless="${s.preco != null}" class="text-muted">—</span>
+                        </td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-warning btn-action me-2"
+                                    th:data-id="${s.idServico}"
+                                    th:data-nome="${s.nome}"
+                                    th:data-preco="${s.preco}"
+                                    th:data-descricao="${s.descricao}"
+                                    th:data-icone="${s.iconeBootstrap}"
+                                    onclick="prepararEditarServico(this)">
+                                <i class="bi bi-pencil me-1"></i>Editar
+                            </button>
+
+                            <a th:href="@{/admin/servicos/excluir/{id}(id=${s.idServico})}"
+                               class="btn btn-sm btn-outline-danger btn-action"
+                               onclick="return confirm('Deseja realmente excluir este serviço?')">
+                                <i class="bi bi-trash me-1"></i>Excluir
+                            </a>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(servicos)}">
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-list-check fs-1 d-block mb-3"></i>
+                            Nenhum serviço cadastrado ainda...
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal fade" id="modalServico" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/admin/servicos/salvar}"
+                      th:object="${servico}"
+                      method="post">
+
+                    <input type="hidden" id="idServico" th:field="*{idServico}">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-semibold" id="modalTitle">Novo Serviço</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <div class="row g-4">
+                            <div class="col-md-8">
+                                <div class="mb-4">
+                                    <label class="form-label">Nome do Serviço</label>
+                                    <input type="text" class="form-control" id="servicoNome"
+                                           th:field="*{nome}" required autofocus>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label">Preço (R$)</label>
+                                    <input type="number" step="0.01" class="form-control" id="servicoPreco"
+                                           th:field="*{preco}">
+                                    <small class="text-muted mt-1">Deixe em branco se for "sob consulta"</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Descrição</label>
+                                    <textarea class="form-control" rows="4" id="servicoDescricao"
+                                              th:field="*{descricao}"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Ícone Bootstrap</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-stars"></i></span>
+                                        <input type="text" class="form-control" id="servicoIcone"
+                                               th:field="*{iconeBootstrap}" placeholder="bi-gear">
+                                    </div>
+                                    <small class="text-muted mt-2 d-block">
+                                        Exemplos: bi-tools, bi-cpu, bi-shield-check, bi-laptop
+                                    </small>
+
+                                    <!-- Pré-visualização dinâmica do ícone -->
+                                    <div class="icon-preview mt-3" id="iconPreview">
+                                        <i class="bi bi-question-circle"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer px-4 pb-4 pt-2">
+                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="btn btn-primary px-5">
+                            <i class="bi bi-check-lg me-2"></i>Salvar Serviço
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Modal
+    function getModalServico() {
+        return bootstrap.Modal.getOrCreateInstance(document.getElementById('modalServico'));
+    }
+
+    // Novo
+    function prepararNovoServico() {
+        document.getElementById('modalTitle').textContent = 'Novo Serviço';
+        document.getElementById('idServico').value = '';
+        document.getElementById('servicoNome').value = '';
+        document.getElementById('servicoPreco').value = '';
+        document.getElementById('servicoDescricao').value = '';
+        document.getElementById('servicoIcone').value = '';
+        updateIconPreview();
+        getModalServico().show();
+    }
+
+    // Editar
+    function prepararEditarServico(btn) {
+        document.getElementById('modalTitle').textContent = 'Editar Serviço';
+        document.getElementById('idServico').value = btn.dataset.id;
+        document.getElementById('servicoNome').value = btn.dataset.nome;
+        document.getElementById('servicoPreco').value = btn.dataset.preco || '';
+        document.getElementById('servicoDescricao').value = btn.dataset.descricao;
+        document.getElementById('servicoIcone').value = btn.dataset.icone || '';
+        updateIconPreview();
+        getModalServico().show();
+    }
+
+    // Preview dinâmico do ícone
+    const iconInput = document.getElementById('servicoIcone');
+    const iconPreview = document.getElementById('iconPreview');
+
+    function updateIconPreview() {
+        const value = iconInput.value.trim();
+        if (value) {
+            iconPreview.innerHTML = `<i class="bi ${value}"></i>`;
+        } else {
+            iconPreview.innerHTML = `<i class="bi bi-question-circle"></i>`;
+        }
+    }
+
+    if (iconInput) {
+        iconInput.addEventListener('input', updateIconPreview);
+    }
+</script>
+
+</body>
+</html>
